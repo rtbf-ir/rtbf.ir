@@ -806,27 +806,23 @@
                   </details>
                 </section>
 
-                <div id="disqus_thread"></div>
-                <script>
-                  var disqus_config = function () {
-                    this.page.url =
-                      "https://rtbf.ir/post/12-things- can-do-extra-online-security";
-                    this.page.identifier = 5;
-                  };
-                  (function () {
-                    var b = document,
-                      a = b.createElement("script");
-                    a.src = "https://rtbf-ir.disqus.com/embed.js";
-                    a.setAttribute("data-timestamp", +new Date());
-                    (b.head || b.body).appendChild(a);
-                  })();
-                </script>
-                <noscript
-                  >Please enable JavaScript to view the
-                  <a rel="nofollow noreferrer noopener" href="https://disqus.com/?ref_noscript"
-                    >comments powered by Disqus.</a
-                  ></noscript
-                >
+                <section class="post-comments my-4" aria-labelledby="post-comments-title"
+                  data-disqus-url="https://rtbf.ir/post/12-things- can-do-extra-online-security" data-disqus-identifier="5">
+                  <h2 id="post-comments-title" class="h5">دیدگاه‌ها</h2>
+                  <p id="post-comments-privacy">
+                    با بارگذاری دیدگاه‌ها، مرورگر شما به سرویس Disqus متصل می‌شود.
+                    <a href="/tos#comments-privacy">حریم خصوصی دیدگاه‌ها</a>
+                  </p>
+                  <button type="button" class="btn btn-outline-dark" aria-controls="disqus_thread"
+                    aria-describedby="post-comments-privacy" hidden>
+                    <span class="fas fa-comments" aria-hidden="true"></span>
+                    <span class="post-comments-button-text">بارگذاری دیدگاه‌ها</span>
+                  </button>
+                  <p class="post-comments-status" role="status"></p>
+                  <div id="disqus_thread" tabindex="-1"></div>
+                  <noscript>برای مشاهدهٔ دیدگاه‌ها، جاوااسکریپت مرورگر را فعال کنید.</noscript>
+                </section>
+                <script type="module" src="/assets/js/post-comments.js"></script>
               </div>
             </div>
           </div>
