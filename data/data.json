@@ -2938,5 +2938,35 @@
     "keytype": "hard-label",
     "priority": "3",
     "category": "provider"
+  },
+  {
+    "name": "اسپاتیفای",
+    "website": "spotify.com",
+    "deleteurl": "www.spotify.com/account/close/",
+    "info": "وارد حساب شوید و در صفحهٔ حذف، مراحل بستن حساب و حذف داده‌ها را دنبال کنید. پس از بستن حساب، تا ۷ روز می‌توانید از طریق لینک ایمیل آن را دوباره فعال کنید.",
+    "difficulty": "ساده",
+    "keytype": "easy-label",
+    "priority": "1",
+    "category": "media"
+  },
+  {
+    "name": "ChatGPT (چت‌جی‌پی‌تی)",
+    "website": "chatgpt.com",
+    "deleteurl": "privacy.openai.com/",
+    "info": "در پرتال حریم خصوصی، Make a Privacy Request را بزنید، حساب شخصی ChatGPT را انتخاب کنید و درخواست Delete my ChatGPT account را ثبت کنید. در نسخهٔ وب، گزینهٔ Delete account در بخش Account تنظیمات هم در دسترس است.",
+    "difficulty": "ساده",
+    "keytype": "easy-label",
+    "priority": "1",
+    "category": "software-as-a-service"
+  },
+  {
+    "name": "لینکدین",
+    "website": "linkedin.com",
+    "deleteurl": "www.linkedin.com/psettings/account-management/close-action-needed",
+    "info": "وارد حساب شوید، دلیل بستن حساب را انتخاب کنید و با وارد کردن رمز حساب، گزینهٔ Close account را تأیید کنید.",
+    "difficulty": "ساده",
+    "keytype": "easy-label",
+    "priority": "1",
+    "category": "social-media"
   }
 ]
