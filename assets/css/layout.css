@@ -306,6 +306,24 @@ p {
   color: #3c3c3c;
 }
 
+.footer .service-detail .server-sponsor {
+  display: block;
+  margin: 0.75rem 0 0;
+  padding: 0.35rem 0;
+  line-height: 1.9;
+  text-wrap: balance;
+  color: #fff;
+}
+
+.footer .server-sponsor strong {
+  color: #ffde00;
+}
+
+.server-sponsor:hover strong,
+.server-sponsor:focus-visible strong {
+  text-decoration: underline;
+}
+
 .footer .label-buttom {
   margin-bottom: 10px;
 }
