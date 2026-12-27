@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: production
   cancel-in-progress: false
 
 jobs:
@@ -19,9 +19,8 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: write
-      pages: write
     outputs:
-      pages_mode: ${{ steps.pages.outputs.mode }}
+      revision: ${{ steps.release.outputs.revision }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -73,33 +72,41 @@ jobs:
 
           echo "::error::main advanced during all three generation attempts."
           exit 1
-      - name: Read Pages publishing mode
-        id: pages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '"mode=" + (.build_type // "legacy")' >> "$GITHUB_OUTPUT"
-      - name: Rebuild branch-based Pages after the generated commit
-        if: steps.pages.outputs.mode == 'legacy'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds"
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.pages.outputs.mode == 'workflow'
-        with:
-          path: .
+      - name: Record validated revision
+        id: release
+        run: echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: generate
-    if: needs.generate.outputs.pages_mode == 'workflow'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: read
     steps:
-      - uses: actions/configure-pages@v5
-      - name: Publish generated API and website
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.generate.outputs.revision }}
+          persist-credentials: false
+      - name: Publish static site
+        env:
+          ORIGIN_HOST: ${{ secrets.ORIGIN_HOST }}
+          ORIGIN_PORT: ${{ secrets.ORIGIN_PORT }}
+          ORIGIN_USER: ${{ secrets.ORIGIN_USER }}
+          ORIGIN_KEY: ${{ secrets.ORIGIN_KEY }}
+          ORIGIN_KNOWN_HOSTS: ${{ secrets.ORIGIN_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$ORIGIN_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$ORIGIN_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          unset ORIGIN_KEY ORIGIN_KNOWN_HOSTS
+          git archive --format=tar.gz HEAD -- \
+            '*.html' '*.xml' '*.txt' '*.png' api assets data post ':!.github' |
+            ssh -F /dev/null -T -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 \
+              -o StrictHostKeyChecking=yes -o HostKeyAlias=rtbf-origin \
+              -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+              -i "$ssh_dir/key" -p "$ORIGIN_PORT" "$ORIGIN_USER@$ORIGIN_HOST" publish
