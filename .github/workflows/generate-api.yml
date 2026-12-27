@@ -14,11 +14,15 @@ concurrency:
 
 jobs:
   generate:
-    if: github.ref == 'refs/heads/main'
+    # SSH pushes trigger another workflow run. The original run deploys that revision.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'push' || github.event.head_commit.message != 'update generated api and icons')
+    environment: generated-files
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
-      contents: write
+      contents: read
     outputs:
       revision: ${{ steps.release.outputs.revision }}
     steps:
@@ -30,7 +34,7 @@ jobs:
           python-version: '3.13'
       - name: Install favicon image support
         run: python3 -m pip install -r .github/scripts/requirements-icons.txt
-      - name: Generate, validate and push API and icons
+      - name: Generate and validate API and icons
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -57,14 +61,7 @@ jobs:
               fi
             else
               git commit -m 'update generated api and icons'
-              if git push origin HEAD:main; then
-                exit 0
-              fi
-              git fetch --no-tags origin main
-              if [ "$(git rev-parse FETCH_HEAD)" = "$base" ]; then
-                echo "::error::Could not push generated files even though main did not advance."
-                exit 1
-              fi
+              exit 0
             fi
 
             echo "main advanced during generation (attempt $attempt of 3)."
@@ -72,12 +69,32 @@ jobs:
 
           echo "::error::main advanced during all three generation attempts."
           exit 1
+      - name: Publish generated changes to main
+        env:
+          GENERATED_PUSH_KEY: ${{ secrets.GENERATED_PUSH_KEY }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet FETCH_HEAD HEAD; then
+            exit 0
+          fi
+          # Never force-push. A concurrent update queues a fresh build.
+          test "$(git rev-parse HEAD^)" = "$(git rev-parse FETCH_HEAD)"
+          git diff --exit-code FETCH_HEAD HEAD -- . ':!api/v1' ':!assets/img/icons' ':!directory.html'
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$GENERATED_PUSH_KEY" > "$ssh_dir/key"
+          unset GENERATED_PUSH_KEY
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
+          git push "git@github.com:$GITHUB_REPOSITORY.git" HEAD:main
       - name: Record validated revision
         id: release
         run: echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: generate
+    environment: production
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
